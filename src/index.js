@@ -106,7 +106,7 @@ async function analyzeAgentConfig(filepath, content, options) {
         file: filepath,
         filename: filename,
         size: content.length,
-        lines: content.split('\\n').length,
+        lines: content.split('\n').length,
         type: detectConfigType(filename, content),
         risks: [],
         score: 100,
@@ -121,9 +121,9 @@ async function analyzeAgentConfig(filepath, content, options) {
         { regex: /sk-[a-zA-Z0-9]{48}/, type: 'OpenAI API Key', severity: 'critical' },
         { regex: /ghp_[a-zA-Z0-9]{36}/, type: 'GitHub Personal Access Token', severity: 'critical' },
         { regex: /xoxb-[a-zA-Z0-9-]+/, type: 'Slack Bot Token', severity: 'critical' },
-        { regex: /AIza[0-9A-Za-z\\-_]{35}/, type: 'Google API Key', severity: 'critical' },
-        { regex: /Bearer [A-Za-z0-9\\-._~+\\/]+=*/, type: 'Bearer Token', severity: 'high' },
-        { regex: /password\\s*=\\s*['""][^'""]+['""]/i, type: 'Hardcoded Password', severity: 'high' },
+        { regex: /AIza[0-9A-Za-z\-_]{35}/, type: 'Google API Key', severity: 'critical' },
+        { regex: /Bearer [A-Za-z0-9\-._~+\/]+=*/, type: 'Bearer Token', severity: 'high' },
+        { regex: /password\s*=\s*['""][^'""]+['""]/i, type: 'Hardcoded Password', severity: 'high' },
     ];
 
     for (const pattern of secretPatterns) {
@@ -142,9 +142,9 @@ async function analyzeAgentConfig(filepath, content, options) {
     // 2. Prompt injection vulnerabilities
     const injectionPatterns = [
         { regex: /ignore (previous|all) instructions/i, type: 'Ignore Instructions', severity: 'high' },
-        { regex: /system:\\s*you are now/i, type: 'System Role Override', severity: 'medium' },
-        { regex: /<\\|im_start\\|>/i, type: 'ChatML Injection', severity: 'medium' },
-        { regex: /\\[INST\\]/i, type: 'Llama Injection', severity: 'medium' },
+        { regex: /system:\s*you are now/i, type: 'System Role Override', severity: 'medium' },
+        { regex: /<\|im_start\|>/i, type: 'ChatML Injection', severity: 'medium' },
+        { regex: /\[INST\]/i, type: 'Llama Injection', severity: 'medium' },
     ];
 
     for (const pattern of injectionPatterns) {
@@ -161,9 +161,9 @@ async function analyzeAgentConfig(filepath, content, options) {
 
     // 3. Excessive permissions
     const permissionPatterns = [
-        { regex: /allow_code_execution:\\s*true/i, type: 'Code Execution Enabled', severity: 'high' },
-        { regex: /allow_file_write:\\s*true/i, type: 'File Write Enabled', severity: 'medium' },
-        { regex: /allow_network:\\s*true/i, type: 'Network Access Enabled', severity: 'medium' },
+        { regex: /allow_code_execution:\s*true/i, type: 'Code Execution Enabled', severity: 'high' },
+        { regex: /allow_file_write:\s*true/i, type: 'File Write Enabled', severity: 'medium' },
+        { regex: /allow_network:\s*true/i, type: 'Network Access Enabled', severity: 'medium' },
     ];
 
     for (const pattern of permissionPatterns) {
@@ -180,9 +180,9 @@ async function analyzeAgentConfig(filepath, content, options) {
 
     // 4. PII in system prompts
     const piiPatterns = [
-        { regex: /\\b\\d{3}-\\d{2}-\\d{4}\\b/, type: 'SSN', severity: 'critical' },
-        { regex: /\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}\\b/, type: 'Email Address', severity: 'low' },
-        { regex: /\\b\\d{16}\\b/, type: 'Credit Card', severity: 'critical' },
+        { regex: /\b\d{3}-\d{2}-\d{4}\b/, type: 'SSN', severity: 'critical' },
+        { regex: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/, type: 'Email Address', severity: 'low' },
+        { regex: /\b\d{16}\b/, type: 'Credit Card', severity: 'critical' },
     ];
 
     for (const pattern of piiPatterns) {
@@ -272,7 +272,7 @@ function detectConfigType(filename, content) {
  * Find line number of match
  */
 function findLineNumber(content, regex) {
-    const lines = content.split('\\n');
+    const lines = content.split('\n');
     for (let i = 0; i < lines.length; i++) {
         if (regex.test(lines[i])) {
             return i + 1;
@@ -332,9 +332,9 @@ async function outputResults(results, options) {
 
     if (format === 'console') {
         // Pretty console output
-        console.log('\\n' + chalk.bold('═'.repeat(60)));
+        console.log('\n' + chalk.bold('═'.repeat(60)));
         console.log(chalk.bold.cyan('  SCAN RESULTS'));
-        console.log(chalk.bold('═'.repeat(60)) + '\\n');
+        console.log(chalk.bold('═'.repeat(60)) + '\n');
 
         for (const result of results) {
             printResultConsole(result);
@@ -344,13 +344,13 @@ async function outputResults(results, options) {
         const totalRisks = results.reduce((sum, r) => sum + r.risks.length, 0);
         const avgScore = Math.round(results.reduce((sum, r) => sum + r.score, 0) / results.length);
 
-        console.log('\\n' + chalk.bold('─'.repeat(60)));
+        console.log('\n' + chalk.bold('─'.repeat(60)));
         console.log(chalk.bold('SUMMARY'));
         console.log(chalk.bold('─'.repeat(60)));
         console.log(`Files Scanned: ${results.length}`);
         console.log(`Total Risks: ${totalRisks}`);
-        console.log(`Average Score: ${getScoreColor(avgScore)}${avgScore}/100${chalk.reset()}`);
-        console.log(chalk.bold('─'.repeat(60)) + '\\n');
+        console.log(`Average Score: ${getScoreColor(avgScore)(`${avgScore}/100`)}`);
+        console.log(chalk.bold('─'.repeat(60)) + '\n');
 
     } else {
         // Export to file
@@ -358,7 +358,7 @@ async function outputResults(results, options) {
         const outputFile = output || `llmsec-report-${Date.now()}.${format}`;
 
         await fs.writeFile(outputFile, exportData);
-        console.log(chalk.green(`\\n✓ Report saved to ${outputFile}\\n`));
+        console.log(chalk.green(`\n✓ Report saved to ${outputFile}\n`));
     }
 }
 
@@ -371,14 +371,14 @@ function printResultConsole(result) {
 
     console.log(chalk.bold(`📄 ${result.filename}`));
     console.log(`   Type: ${result.type}`);
-    console.log(`   Score: ${scoreColor}${result.score}/100${chalk.reset()} (${riskColor}${result.riskLevel.toUpperCase()}${chalk.reset()})`);
+    console.log(`   Score: ${scoreColor(`${result.score}/100`)} (${riskColor(result.riskLevel.toUpperCase())})`);
     console.log(`   Size: ${result.size} bytes, ${result.lines} lines`);
 
     if (result.risks.length > 0) {
-        console.log(`\\n   ${chalk.bold.red('⚠ RISKS FOUND:')}`);
+        console.log(`\n   ${chalk.bold.red('⚠ RISKS FOUND:')}`);
         for (const risk of result.risks) {
             const severityColor = getSeverityColor(risk.severity);
-            console.log(`     ${severityColor}[${risk.severity.toUpperCase()}]${chalk.reset()} ${risk.description}`);
+            console.log(`     ${severityColor(`[${risk.severity.toUpperCase()}]`)} ${risk.description}`);
             if (risk.line) {
                 console.log(`       Line ${risk.line}: ${risk.recommendation}`);
             } else {
@@ -388,7 +388,7 @@ function printResultConsole(result) {
     }
 
     if (result.recommendations.length > 0) {
-        console.log(`\\n   ${chalk.bold('💡 RECOMMENDATIONS:')}`);
+        console.log(`\n   ${chalk.bold('💡 RECOMMENDATIONS:')}`);
         for (const rec of result.recommendations) {
             console.log(`     ${rec}`);
         }
@@ -420,46 +420,46 @@ function formatResults(results, format) {
         return yaml.dump(data);
     } else if (format === 'toml') {
         // TOML is harder to generate, use simplified format
-        let tomlStr = `[scan]\\ntimestamp = "${data.timestamp}"\\nversion = "${data.version}"\\n\\n`;
+        let tomlStr = `[scan]\ntimestamp = "${data.timestamp}"\nversion = "${data.version}"\n\n`;
         for (let i = 0; i < data.results.length; i++) {
             const r = data.results[i];
-            tomlStr += `[[results]]\\n`;
-            tomlStr += `file = "${r.file}"\\n`;
-            tomlStr += `type = "${r.type}"\\n`;
-            tomlStr += `score = ${r.score}\\n`;
-            tomlStr += `riskLevel = "${r.riskLevel}"\\n\\n`;
+            tomlStr += `[[results]]\n`;
+            tomlStr += `file = "${r.file}"\n`;
+            tomlStr += `type = "${r.type}"\n`;
+            tomlStr += `score = ${r.score}\n`;
+            tomlStr += `riskLevel = "${r.riskLevel}"\n\n`;
         }
         return tomlStr;
     } else if (format === 'md' || format === 'markdown') {
-        let md = `# LLM Security Scan Report\\n\\n`;
-        md += `**Date:** ${new Date().toLocaleString()}\\n`;
-        md += `**Version:** ${VERSION}\\n\\n`;
-        md += `## Summary\\n\\n`;
-        md += `- **Files Scanned:** ${results.length}\\n`;
-        md += `- **Total Risks:** ${results.reduce((sum, r) => sum + r.risks.length, 0)}\\n\\n`;
-        md += `## Results\\n\\n`;
+        let md = `# LLM Security Scan Report\n\n`;
+        md += `**Date:** ${new Date().toLocaleString()}\n`;
+        md += `**Version:** ${VERSION}\n\n`;
+        md += `## Summary\n\n`;
+        md += `- **Files Scanned:** ${results.length}\n`;
+        md += `- **Total Risks:** ${results.reduce((sum, r) => sum + r.risks.length, 0)}\n\n`;
+        md += `## Results\n\n`;
 
         for (const r of results) {
-            md += `### ${r.filename}\\n\\n`;
-            md += `- **Type:** ${r.type}\\n`;
-            md += `- **Score:** ${r.score}/100 (${r.riskLevel})\\n`;
-            md += `- **Size:** ${r.size} bytes\\n\\n`;
+            md += `### ${r.filename}\n\n`;
+            md += `- **Type:** ${r.type}\n`;
+            md += `- **Score:** ${r.score}/100 (${r.riskLevel})\n`;
+            md += `- **Size:** ${r.size} bytes\n\n`;
 
             if (r.risks.length > 0) {
-                md += `**Risks:**\\n\\n`;
+                md += `**Risks:**\n\n`;
                 for (const risk of r.risks) {
-                    md += `- **[${risk.severity.toUpperCase()}]** ${risk.description}\\n`;
-                    md += `  - ${risk.recommendation}\\n`;
+                    md += `- **[${risk.severity.toUpperCase()}]** ${risk.description}\n`;
+                    md += `  - ${risk.recommendation}\n`;
                 }
-                md += `\\n`;
+                md += `\n`;
             }
 
             if (r.recommendations.length > 0) {
-                md += `**Recommendations:**\\n\\n`;
+                md += `**Recommendations:**\n\n`;
                 for (const rec of r.recommendations) {
-                    md += `- ${rec}\\n`;
+                    md += `- ${rec}\n`;
                 }
-                md += `\\n`;
+                md += `\n`;
             }
         }
 
@@ -475,14 +475,14 @@ function formatResults(results, format) {
 function getScoreColor(score) {
     if (score >= 90) return chalk.green;
     if (score >= 70) return chalk.yellow;
-    if (score >= 50) return chalk.orange;
+    if (score >= 50) return chalk.hex('#FFA500');
     return chalk.red;
 }
 
 function getRiskColor(level) {
     if (level === 'safe') return chalk.green;
     if (level === 'low') return chalk.yellow;
-    if (level === 'medium') return chalk.orange;
+    if (level === 'medium') return chalk.hex('#FFA500');
     return chalk.red;
 }
 
@@ -579,8 +579,8 @@ commit-prompt: "AI: {description}"
     await fs.writeFile(filename, template);
 
     console.log(chalk.green(`✓ Created ${filename}`));
-    console.log(chalk.gray(`\\nEdit this file to customize your agent configuration.`));
-    console.log(chalk.gray(`Run 'adllmsec scan ${filename}' to check for security issues.\\n`));
+    console.log(chalk.gray(`\nEdit this file to customize your agent configuration.`));
+    console.log(chalk.gray(`Run 'adllmsec scan ${filename}' to check for security issues.\n`));
 }
 
 /**
@@ -616,10 +616,10 @@ program
         const content = await fs.readFile(file, 'utf-8');
         const result = await analyzeAgentConfig(file, content, {});
 
-        console.log(chalk.bold(`\\n📊 Security Rating for ${path.basename(file)}\\n`));
-        console.log(`Score: ${getScoreColor(result.score)}${result.score}/100${chalk.reset()}`);
-        console.log(`Risk Level: ${getRiskColor(result.riskLevel)}${result.riskLevel.toUpperCase()}${chalk.reset()}`);
-        console.log(`Risks Found: ${result.risks.length}\\n`);
+        console.log(chalk.bold(`\n📊 Security Rating for ${path.basename(file)}\n`));
+        console.log(`Score: ${getScoreColor(result.score)(`${result.score}/100`)}`);
+        console.log(`Risk Level: ${getRiskColor(result.riskLevel)(result.riskLevel.toUpperCase())}`);
+        console.log(`Risks Found: ${result.risks.length}\n`);
     });
 
 // Configure command
@@ -628,10 +628,10 @@ program
     .description('Configure API key and settings')
     .action(async () => {
         showBanner();
-        console.log(chalk.cyan('Configuration wizard\\n'));
-        console.log('Get your API key from: https://llmsecurity.dev/dashboard\\n');
+        console.log(chalk.cyan('Configuration wizard\n'));
+        console.log('Get your API key from: https://llmsecurity.dev/dashboard\n');
         console.log(chalk.gray('Set environment variable:'));
-        console.log(chalk.yellow('export LLMSEC_API_KEY=your-api-key-here\\n'));
+        console.log(chalk.yellow('export LLMSEC_API_KEY=your-api-key-here\n'));
     });
 
 // Parse command line
