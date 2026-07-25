@@ -1,0 +1,42 @@
+{
+  "name": "@afterdarksystems/adllmsec",
+  "version": "1.0.0",
+  "description": "After Dark LLM Security CLI - Scan and secure your AI agent configurations",
+  "main": "src/index.js",
+  "bin": {
+    "adllmsec": "./src/index.js"
+  },
+  "scripts": {
+    "build": "echo 'No build step required'",
+    "test": "echo 'Tests coming soon'",
+    "link": "npm link"
+  },
+  "keywords": [
+    "llm",
+    "security",
+    "ai",
+    "agent",
+    "scanner",
+    "claude",
+    "cursor",
+    "aider"
+  ],
+  "author": "After Dark Systems",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "chalk": "^4.1.2",
+    "commander": "^11.1.0",
+    "dotenv": "^16.3.1",
+    "js-yaml": "^4.1.0",
+    "ora": "^5.4.1",
+    "toml": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/afterdarksystems/llmsecurity-cli"
+  }
+}
