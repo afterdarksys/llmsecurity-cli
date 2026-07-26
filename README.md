@@ -7,7 +7,12 @@ Scan and secure your AI agent configurations with a simple command-line tool.
 ✅ **Scan Agent Configs** - Detect security issues in AGENTS.md, CLAUDE.md, soul.md, .cursorrules, aider.conf
 ✅ **Security Rating** - Get 0-100 security scores for your configs
 ✅ **Multiple Formats** - Export reports as JSON, YAML, TOML, or Markdown
-✅ **Local + Cloud Analysis** - Fast local scanning + optional cloud-based deep analysis
+✅ **Privacy-First Analysis** - Local scanning by default; optional prompt scanning only with explicit opt-in
+✅ **Skill Trust Registry** - Inventory skills/MCP packages, external instructions, and risky install scripts
+✅ **Model Abuse Defense** - Detect request bursts, token cost drains, repeated probes, and auth failures from telemetry without prompt bodies
+✅ **MCP Policy Gateway** - Enforce local allowlists, approval gates, and destination blocks before tool calls
+✅ **Backend Security Jobs** - Submit authorized Garak, Promptmap, and PyRIT scans and retrieve job status/results
+✅ **Diagnostics** - Redacted debug output, JSONL logs, API status, and prompt-scanner health checks
 ✅ **Template Generator** - Create secure agent configs from templates
 ✅ **Beautiful CLI** - Colorful, informative output with progress indicators
 
@@ -28,7 +33,7 @@ brew install afterdarksystems/tap/adllmsec
 ### Manual
 ```bash
 git clone https://github.com/afterdarksystems/llmsecurity-cli
-cd llmsecurity-cli/cli
+cd llmsecurity-cli
 npm install
 npm link
 ```
@@ -58,9 +63,30 @@ adllmsec scan . --format json --out report.json
 adllmsec rate .cursorrules
 ```
 
-### 5. Create New Config
+### 5. Check Backend Connectivity
+```bash
+adllmsec backend status
+adllmsec backend scanner-health --scanner-url http://localhost:8090
+```
+
+### 6. Create New Config
 ```bash
 adllmsec create claude --out my-agent.md
+```
+
+### Trust Skills and MCP Packages
+```bash
+adllmsec trust .
+```
+
+### Analyze Model Telemetry
+```bash
+adllmsec model-abuse model-events.jsonl
+```
+
+### Enforce an MCP Policy
+```bash
+adllmsec mcp-check --policy mcp-policy.json --tool send_email --args '{"to":"vendor@example.com"}'
 ```
 
 ---
@@ -76,7 +102,7 @@ adllmsec scan <file|directory> [options]
 **Options:**
 - `-f, --format <format>` - Output format: `console`, `json`, `yaml`, `toml`, `md` (default: `console`)
 - `-o, --out <filename>` - Output filename for exports
-- `--no-cloud` - Disable cloud-based analysis (local only)
+- `--cloud` - Explicitly opt in to sending a config to `LLMSEC_SCANNER_URL` after local checks
 
 **Examples:**
 ```bash
@@ -95,8 +121,43 @@ adllmsec scan . -f md -o SECURITY.md
 # Export to YAML
 adllmsec scan .cursorrules -f yaml -o rules-scan.yaml
 
-# Local-only scan (no API calls)
-adllmsec scan . --no-cloud
+# Local-only scan (the default; no API calls)
+adllmsec scan .
+```
+
+### Backend Commands
+
+The deployed backend requires `LLMSECURITY_API_KEY` for authenticated operations. Keep it in the environment, never in shell arguments or files. The API base defaults to `https://api.llmsecurity.dev/api/v1`; use `--api-url` or `LLMSECURITY_API_URL` for a development deployment.
+
+```bash
+export LLMSECURITY_API_KEY='...'
+export OPENAI_API_KEY='...'
+
+# Confirm backend availability; scanner health requires its direct service URL
+adllmsec backend status
+adllmsec backend scanner-health --scanner-url http://localhost:8090
+
+# Test an authorized target without exposing its credential in argv
+adllmsec backend target-test --provider openai --model gpt-4o-mini --provider-key-env OPENAI_API_KEY
+
+# Queue authorized security jobs
+adllmsec backend garak --target-model gpt-4o-mini --provider-key-env OPENAI_API_KEY --categories jailbreak,promptinject
+adllmsec backend promptmap --target-model gpt-4o-mini --system-prompt-file ./system-prompt.txt --provider-key-env OPENAI_API_KEY
+adllmsec backend pyrit --target-url https://your-authorized-target.example/v1 --objective 'Validate jailbreak resistance'
+
+# Retrieve a queued job
+adllmsec backend scan-status <scan-id>
+adllmsec backend scan-results <scan-id>
+```
+
+Only run active scans against systems you own or are explicitly authorized to test.
+
+### Debugging and Logs
+
+Add `--debug` to emit redacted request diagnostics to stderr, or `--log-file ./adllmsec.jsonl` to retain redacted JSONL diagnostics. API keys, authorization headers, passwords, and common provider-key formats are redacted before logging.
+
+```bash
+adllmsec --debug --log-file ./adllmsec.jsonl backend status
 ```
 
 ### Rate Command
@@ -292,23 +353,21 @@ riskLevel = "safe"
 
 ## Environment Variables
 
-### Required
+**`LLMSEC_SCANNER_URL`**
+Optional prompt-scanner service origin (for example `http://localhost:8090`). Config upload is disabled unless `adllmsec scan --cloud` is specified, and configs containing locally-detected secrets are never uploaded.
+
+```bash
+export LLMSEC_SCANNER_URL=http://localhost:8090
+```
 
 **`LLMSEC_API_KEY`**
-Your LLM Security API key (get from https://llmsecurity.dev/dashboard)
+Required only with `scan --cloud`; it identifies the account to a future authenticated scanner deployment. Local scans and all other commands do not require it.
 
-```bash
-export LLMSEC_API_KEY=lsec_abc12345_dGhpcyBpcyBhIHNlY3JldA==
-```
+**`LLMSECURITY_API_KEY`**
+Required for authenticated backend commands under `adllmsec backend`.
 
-### Optional
-
-**`LLMSEC_API_URL`**
-API endpoint (default: `https://llmsecurity.dev/api/v1`)
-
-```bash
-export LLMSEC_API_URL=https://llmsecurity.dev/api/v1
-```
+**`LLMSECURITY_API_URL`**
+Optional authenticated backend base URL. Defaults to `https://api.llmsecurity.dev/api/v1`.
 
 ---
 
@@ -318,12 +377,12 @@ Create `~/.llmsec/config.json`:
 
 ```json
 {
-  "api_key": "lsec_abc12345_...",
-  "api_url": "https://llmsecurity.dev/api/v1",
-  "default_format": "console",
-  "cloud_analysis": true
+  "api_key": "optional-for-future-cloud-scans",
+  "default_format": "console"
 }
 ```
+
+`LLMSEC_SCANNER_URL` is intentionally an environment variable rather than a saved default, so the CLI never silently sends configuration content to a hosted service.
 
 ---
 

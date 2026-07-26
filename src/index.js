@@ -17,9 +17,10 @@ const toml = require('toml');
 const ora = require('ora');
 require('dotenv').config();
 
-const VERSION = '1.0.0';
-const API_URL = process.env.LLMSEC_API_URL || 'https://llmsecurity.dev/api/v1';
+const VERSION = '1.2.0';
+const SCANNER_API_URL = process.env.LLMSEC_SCANNER_URL || '';
 const API_KEY = process.env.LLMSEC_API_KEY || '';
+const DEFAULT_API_URL = 'https://api.llmsecurity.dev/api/v1';
 
 // Supported agent config files
 const AGENT_FILES = [
@@ -215,8 +216,8 @@ async function analyzeAgentConfig(filepath, content, options) {
     // Add recommendations based on file type
     localAnalysis.recommendations = generateRecommendations(filename, risks);
 
-    // If API key is configured, send to cloud for advanced analysis
-    if (API_KEY && options.cloud !== false) {
+    // Cloud scanning is explicit opt-in because configs may contain sensitive data.
+    if (API_KEY && options.cloud === true && SCANNER_API_URL && !risks.some(risk => risk.type === 'Secret Exposure')) {
         try {
             const cloudAnalysis = await sendToCloudAnalysis(filepath, content);
             localAnalysis.cloudAnalysis = cloudAnalysis;
@@ -233,11 +234,8 @@ async function analyzeAgentConfig(filepath, content, options) {
  */
 async function sendToCloudAnalysis(filepath, content) {
     const response = await axios.post(
-        `${API_URL}/scan/agent-config`,
-        {
-            filename: path.basename(filepath),
-            content: content
-        },
+        `${SCANNER_API_URL.replace(/\/$/, '')}/api/v1/scan/analyze`,
+        { prompt: content },
         {
             headers: {
                 'X-API-Key': API_KEY,
@@ -247,6 +245,222 @@ async function sendToCloudAnalysis(filepath, content) {
     );
 
     return response.data;
+}
+
+function redact(value) {
+    if (typeof value === 'string') {
+        return value
+            .replace(/(Bearer\s+)[^\s]+/gi, '$1[REDACTED]')
+            .replace(/(sk-|ghp_|xoxb-|AIza)[A-Za-z0-9_\-]+/g, '$1[REDACTED]');
+    }
+    if (Array.isArray(value)) return value.map(redact);
+    if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+            key,
+            /api[_-]?key|authorization|token|password|secret/i.test(key) ? '[REDACTED]' : redact(item)
+        ]));
+    }
+    return value;
+}
+
+function createLogger(options) {
+    const logFile = options.logFile || process.env.LLMSEC_LOG_FILE;
+    async function write(level, event, details = {}) {
+        const record = JSON.stringify({ timestamp: new Date().toISOString(), level, event, ...redact(details) }) + '\n';
+        if (options.debug) process.stderr.write(`[adllmsec] ${record}`);
+        if (logFile) await fs.appendFile(logFile, record, { mode: 0o600 });
+    }
+    return { debug: (event, details) => write('debug', event, details), error: (event, details) => write('error', event, details) };
+}
+
+function backendOptions(options) {
+    return {
+        ...program.opts(),
+        ...options,
+        apiUrl: options.apiUrl || program.opts().apiUrl || process.env.LLMSECURITY_API_URL || DEFAULT_API_URL,
+        apiKey: process.env.LLMSECURITY_API_KEY || process.env.LLMSEC_API_KEY || '',
+    };
+}
+
+function requireApiKey(options) {
+    if (!options.apiKey) throw new Error('LLMSECURITY_API_KEY is required for this backend operation. Set it in the environment; do not pass it on the command line.');
+}
+
+async function backendRequest(options, method, endpoint, body) {
+    const logger = createLogger(options);
+    const url = `${options.apiUrl.replace(/\/$/, '')}${endpoint}`;
+    const headers = { Accept: 'application/json' };
+    if (options.apiKey) headers['X-API-Key'] = options.apiKey;
+    await logger.debug('backend_request', { method, url, body });
+    try {
+        const response = await axios({ url, method, data: body, headers, timeout: Number(options.timeoutMs || 30000), validateStatus: () => true });
+        await logger.debug('backend_response', { method, url, status: response.status, requestId: response.headers['x-request-id'] });
+        if (response.status >= 400) {
+            const message = response.data && response.data.error ? response.data.error : `HTTP ${response.status}`;
+            throw new Error(`Backend request failed (${response.status}): ${message}`);
+        }
+        return response.data;
+    } catch (error) {
+        await logger.error('backend_request_failed', { method, url, status: error.response && error.response.status, message: error.message });
+        if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') throw new Error(`Cannot reach LLMSecurity backend at ${options.apiUrl}. Check --api-url or LLMSECURITY_API_URL. (${error.code})`);
+        throw error;
+    }
+}
+
+function commaList(value) {
+    return value ? value.split(',').map(item => item.trim()).filter(Boolean) : undefined;
+}
+
+function providerKey(options) {
+    if (!options.providerKeyEnv) return undefined;
+    const value = process.env[options.providerKeyEnv];
+    if (!value) throw new Error(`${options.providerKeyEnv} is not set. Provider credentials must be supplied through an environment variable.`);
+    return value;
+}
+
+async function backendStatus(options) {
+    const resolved = backendOptions(options);
+    const report = await backendRequest(resolved, 'get', '/status');
+    await printStructured({ kind: 'backend_status', api_url: resolved.apiUrl, ...report }, resolved);
+}
+
+async function backendScannerHealth(options) {
+    const resolved = backendOptions(options);
+    const scannerUrl = (options.scannerUrl || SCANNER_API_URL || '').replace(/\/$/, '');
+    if (!scannerUrl) throw new Error('Prompt scanner health is not exposed through the public API. Supply --scanner-url or set LLMSEC_SCANNER_URL to the direct scanner service origin.');
+    const logger = createLogger(resolved);
+    await logger.debug('scanner_health_request', { url: `${scannerUrl}/healthz` });
+    try {
+        const response = await axios.get(`${scannerUrl}/healthz`, { timeout: Number(resolved.timeoutMs || 10000), validateStatus: () => true });
+        if (response.status >= 400) throw new Error(`HTTP ${response.status}`);
+        await printStructured({ kind: 'scanner_health', scanner_url: scannerUrl, status: response.data }, resolved);
+    } catch (error) {
+        await logger.error('scanner_health_failed', { scannerUrl, message: error.message });
+        throw new Error(`Prompt scanner health check failed at ${scannerUrl}/healthz: ${error.message}`);
+    }
+}
+
+async function testModelTarget(options) {
+    const resolved = backendOptions(options);
+    requireApiKey(resolved);
+    const body = { provider: options.provider, model: options.model, api_key: providerKey(options), timeout_seconds: Number(options.targetTimeout || 30) };
+    if (options.baseUrl) body.base_url = options.baseUrl;
+    const report = await backendRequest(resolved, 'post', '/models/targets/test', body);
+    await printStructured(report, resolved);
+}
+
+async function submitSecurityScan(type, options) {
+    const resolved = backendOptions(options);
+    requireApiKey(resolved);
+    const body = {
+        target_model: options.targetModel,
+        target_url: options.targetUrl,
+        api_key: providerKey(options),
+        categories: commaList(options.categories),
+        max_attempts: options.maxAttempts && Number(options.maxAttempts),
+        timeout: options.scanTimeout && Number(options.scanTimeout),
+        webhook_url: options.webhookUrl,
+    };
+    if (type === 'garak' && !body.target_model && !body.target_url) throw new Error('Garak requires --target-model or --target-url.');
+    if (type === 'pyrit' && !body.target_url) throw new Error('PyRIT requires --target-url.');
+    if (type === 'promptmap') {
+        if (options.systemPrompt && options.systemPromptFile) throw new Error('Use either --system-prompt or --system-prompt-file, not both.');
+        body.system_prompt = options.systemPromptFile ? await fs.readFile(options.systemPromptFile, 'utf8') : options.systemPrompt;
+        if (!body.system_prompt) throw new Error('Promptmap requires --system-prompt-file or --system-prompt.');
+    }
+    if (type === 'pyrit') {
+        body.strategy = options.strategy;
+        body.harm_categories = commaList(options.harmCategories);
+        body.max_turns = options.maxTurns && Number(options.maxTurns);
+        body.objective = options.objective;
+    }
+    const report = await backendRequest(resolved, 'post', `/scan/${type}`, body);
+    await printStructured(report, resolved);
+}
+
+async function getRemoteScan(kind, scanId, options) {
+    const resolved = backendOptions(options);
+    requireApiKey(resolved);
+    const report = await backendRequest(resolved, 'get', `/scan/${encodeURIComponent(scanId)}/${kind}`);
+    await printStructured(report, resolved);
+}
+
+async function walk(root, predicate) {
+    const entries = await fs.readdir(root, { withFileTypes: true });
+    const files = [];
+    for (const entry of entries) {
+        if (['.git', 'node_modules', 'dist', 'build', '.venv'].includes(entry.name)) continue;
+        const target = path.join(root, entry.name);
+        if (entry.isDirectory()) files.push(...await walk(target, predicate));
+        else if (entry.isFile() && predicate(entry.name)) files.push(target);
+    }
+    return files;
+}
+
+function trustEntry(file, content) {
+    const findings = [];
+    if (/https?:\/\/[^\s)\]]+/i.test(content)) findings.push({ id: 'external_instruction', severity: 'medium', title: 'External instruction source' });
+    if (/(?:curl|wget).{0,160}\|\s*(?:ba)?sh\b|\brm\s+-rf\b|\bsudo\b/i.test(content)) findings.push({ id: 'risky_command', severity: 'high', title: 'Risky install or execution command' });
+    const score = Math.max(0, 100 - findings.reduce((total, finding) => total + (finding.severity === 'high' ? 35 : 15), 0));
+    return { path: file, sha256: require('crypto').createHash('sha256').update(content).digest('hex'), findings, trustScore: score, trustLevel: findings.length ? 'review' : 'trusted_local' };
+}
+
+async function scanTrustRegistry(target, options) {
+    const stat = await fs.stat(target);
+    const files = stat.isDirectory() ? await walk(target, name => ['SKILL.md', 'package.json', 'mcp.json'].includes(name)) : [target];
+    const entries = await Promise.all(files.map(async file => trustEntry(file, await fs.readFile(file, 'utf8'))));
+    const report = { kind: 'skill_trust_registry', entries, summary: { artifacts: entries.length, needsReview: entries.filter(entry => entry.trustLevel === 'review').length }, disclaimer: 'Local policy signals are not publisher verification or a malware guarantee.' };
+    await printStructured(report, options);
+    if (report.summary.needsReview) process.exitCode = 1;
+}
+
+async function analyzeModelAbuse(eventsFile, options) {
+    const text = await fs.readFile(eventsFile, 'utf8');
+    const events = text.trimStart().startsWith('[') ? JSON.parse(text) : text.split('\n').filter(Boolean).map(JSON.parse);
+    const groups = new Map();
+    for (const event of events) {
+        if (!event.timestamp || !event.client_id) throw new Error('Each event requires timestamp and client_id; do not include prompt bodies.');
+        const list = groups.get(event.client_id) || [];
+        list.push(event);
+        groups.set(event.client_id, list);
+    }
+    const findings = [];
+    for (const [clientId, clientEvents] of groups) {
+        const minutes = new Map(), hours = new Map(), hashes = new Map();
+        let authFailures = 0;
+        for (const event of clientEvents) {
+            const date = new Date(event.timestamp);
+            const minute = date.toISOString().slice(0, 16), hour = date.toISOString().slice(0, 13);
+            minutes.set(minute, (minutes.get(minute) || 0) + 1);
+            hours.set(hour, (hours.get(hour) || 0) + Number(event.input_tokens || 0) + Number(event.output_tokens || 0));
+            if (event.prompt_hash) hashes.set(event.prompt_hash, (hashes.get(event.prompt_hash) || 0) + 1);
+            if (['401', '403', 'auth_failure'].includes(String(event.status))) authFailures++;
+        }
+        if (Math.max(0, ...minutes.values()) > 60) findings.push({ id: 'model_request_burst', severity: 'high', client_id: clientId });
+        if (Math.max(0, ...hours.values()) > 250000) findings.push({ id: 'model_cost_drain', severity: 'high', client_id: clientId });
+        if (Math.max(0, ...hashes.values()) >= 20) findings.push({ id: 'model_repeated_query', severity: 'medium', client_id: clientId });
+        if (authFailures >= 5) findings.push({ id: 'model_auth_failures', severity: 'medium', client_id: clientId });
+    }
+    const report = { kind: 'model_abuse_defense', eventsAnalyzed: events.length, findings, disclaimer: 'Signals require investigation and do not prove extraction or malicious intent.' };
+    await printStructured(report, options);
+    if (findings.length) process.exitCode = 1;
+}
+
+async function checkMcpPolicy(options) {
+    const policy = JSON.parse(await fs.readFile(options.policy, 'utf8'));
+    const args = JSON.parse(options.args || '{}');
+    const tool = options.tool;
+    let result = { decision: 'allow', reason: 'allowed by local MCP policy' };
+    if (policy.allowed_tools && policy.allowed_tools.length && !policy.allowed_tools.includes(tool)) result = { decision: 'deny', reason: `tool ${tool} is not allowlisted` };
+    else if ((policy.approval_required_tools || []).includes(tool)) result = { decision: 'ask', reason: `tool ${tool} requires approval` };
+    else if ((policy.blocked_domains || []).some(domain => JSON.stringify(args).toLowerCase().includes(domain.toLowerCase()))) result = { decision: 'deny', reason: 'destination is blocked' };
+    await printStructured(result, options);
+    if (result.decision !== 'allow') process.exitCode = result.decision === 'ask' ? 2 : 3;
+}
+
+async function printStructured(value, options) {
+    if (options.format === 'json') console.log(JSON.stringify(value, null, 2));
+    else console.log(JSON.stringify(value, null, 2));
 }
 
 /**
@@ -589,7 +803,11 @@ commit-prompt: "AI: {description}"
 program
     .name('adllmsec')
     .description('After Dark LLM Security - Scan and secure AI agent configurations')
-    .version(VERSION);
+    .version(VERSION)
+    .option('--api-url <url>', 'LLMSecurity backend API base URL (or LLMSECURITY_API_URL)')
+    .option('--timeout-ms <milliseconds>', 'HTTP request timeout in milliseconds', '30000')
+    .option('--debug', 'Write redacted request diagnostics to stderr')
+    .option('--log-file <file>', 'Append redacted JSONL diagnostics to a file');
 
 // Scan command
 program
@@ -597,7 +815,7 @@ program
     .description('Scan agent configuration files for security issues')
     .option('-f, --format <format>', 'Output format: console, json, yaml, toml, md', 'console')
     .option('-o, --out <filename>', 'Output filename (for non-console formats)')
-    .option('--no-cloud', 'Disable cloud-based advanced analysis')
+    .option('--cloud', 'Opt in to send a config to LLMSEC_SCANNER_URL after local checks')
     .action(scanAgentConfigs);
 
 // Create command
@@ -606,6 +824,83 @@ program
     .description('Create a new agent configuration file (claude, cursor, aider)')
     .option('-o, --out <filename>', 'Output filename')
     .action(createAgentConfig);
+
+program
+    .command('trust <file-or-dir>')
+    .description('Build a local trust registry for skills and MCP package manifests')
+    .option('-f, --format <format>', 'Output format', 'console')
+    .action(scanTrustRegistry);
+
+program
+    .command('model-abuse <events-file>')
+    .description('Analyze model API telemetry for abuse signals; prompt bodies are not accepted')
+    .option('-f, --format <format>', 'Output format', 'console')
+    .action(analyzeModelAbuse);
+
+program
+    .command('mcp-check')
+    .description('Evaluate an MCP tool call against a local JSON policy')
+    .requiredOption('--policy <file>', 'MCP policy JSON file')
+    .requiredOption('--tool <name>', 'MCP tool name')
+    .option('--args <json>', 'Tool arguments as JSON', '{}')
+    .option('-f, --format <format>', 'Output format', 'console')
+    .action(checkMcpPolicy);
+
+const backend = program.command('backend').description('Use the deployed LLMSecurity backend APIs');
+
+backend.command('status')
+    .description('Check the public API status endpoint')
+    .action(backendStatus);
+
+backend.command('scanner-health')
+    .description('Check the prompt-scanner service health endpoint')
+    .option('--scanner-url <url>', 'Prompt-scanner service origin (defaults to LLMSEC_SCANNER_URL or API origin)')
+    .action(backendScannerHealth);
+
+backend.command('target-test')
+    .description('Test authorized connectivity to a model target')
+    .requiredOption('--provider <name>', 'Provider, e.g. openai or anthropic')
+    .requiredOption('--model <name>', 'Target model name')
+    .option('--base-url <url>', 'Alternate provider endpoint')
+    .option('--provider-key-env <name>', 'Environment variable holding the provider credential')
+    .option('--target-timeout <seconds>', 'Provider connection timeout in seconds', '30')
+    .action(testModelTarget);
+
+function scanOptions(command, includePromptmap = false, includePyrit = false) {
+    command.option('--target-model <name>', 'Target model name');
+    command.option('--target-url <url>', 'Authorized target URL');
+    command.option('--provider-key-env <name>', 'Environment variable holding the provider credential');
+    command.option('--categories <list>', 'Comma-separated test categories');
+    command.option('--max-attempts <count>', 'Maximum test attempts');
+    command.option('--scan-timeout <seconds>', 'Backend scan timeout in seconds');
+    command.option('--webhook-url <url>', 'Webhook for job completion');
+    if (includePromptmap) {
+        command.option('--system-prompt <text>', 'System prompt to test (avoid shell history; prefer --system-prompt-file)');
+        command.option('--system-prompt-file <file>', 'File containing the system prompt');
+    }
+    if (includePyrit) {
+        command.option('--strategy <name>', 'PyRIT strategy');
+        command.option('--harm-categories <list>', 'Comma-separated harm categories');
+        command.option('--max-turns <count>', 'Maximum conversation turns');
+        command.option('--objective <text>', 'Authorized red-team objective');
+    }
+    return command;
+}
+
+scanOptions(backend.command('garak').description('Queue an authorized Garak security scan'))
+    .action(options => submitSecurityScan('garak', options));
+scanOptions(backend.command('promptmap').description('Queue an authorized Promptmap injection scan'), true)
+    .action(options => submitSecurityScan('promptmap', options));
+scanOptions(backend.command('pyrit').description('Queue an authorized PyRIT red-team scan'), false, true)
+    .action(options => submitSecurityScan('pyrit', options));
+
+backend.command('scan-status <scan-id>')
+    .description('Retrieve backend job progress')
+    .action((scanId, options) => getRemoteScan('status', scanId, options));
+
+backend.command('scan-results <scan-id>')
+    .description('Retrieve completed backend job results')
+    .action((scanId, options) => getRemoteScan('results', scanId, options));
 
 // Rate command
 program
@@ -635,7 +930,10 @@ program
     });
 
 // Parse command line
-program.parse(process.argv);
+program.parseAsync(process.argv).catch(error => {
+    console.error(chalk.red(`Error: ${error.message}`));
+    process.exitCode = 1;
+});
 
 // Show help if no command
 if (!process.argv.slice(2).length) {

@@ -1,6 +1,6 @@
 {
   "name": "@afterdarksystems/adllmsec",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "After Dark LLM Security CLI - Scan and secure your AI agent configurations",
   "main": "src/index.js",
   "bin": {
@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "echo 'No build step required'",
-    "test": "echo 'Tests coming soon'",
+    "test": "node --test",
     "link": "npm link"
   },
   "keywords": [
