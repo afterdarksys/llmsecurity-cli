@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI governance evidence"
+  short_description: "LLMSecurity · AI governance evidence"
+  default_prompt: "Use $ai-governance to map existing scan findings to security controls and document residual coverage gaps."

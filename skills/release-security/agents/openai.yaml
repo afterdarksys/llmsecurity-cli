@@ -1,0 +1,4 @@
+interface:
+  display_name: "Release evaluation"
+  short_description: "LLMSecurity · Release evaluation"
+  default_prompt: "Use $release-security to compare baseline and candidate evaluation summaries against an approved AI release policy."

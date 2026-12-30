@@ -1,0 +1,4 @@
+interface:
+  display_name: "Provider configuration review"
+  short_description: "LLMSecurity · Provider configuration review"
+  default_prompt: "Use $provider-security to review a hosted AI provider route, fallback settings and API credential handling."

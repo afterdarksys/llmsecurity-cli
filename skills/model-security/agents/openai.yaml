@@ -1,0 +1,4 @@
+interface:
+  display_name: "Local model review"
+  short_description: "LLMSecurity · Local model review"
+  default_prompt: "Use $model-security to inspect a downloaded model directory for code, unsafe serialization and unexpected files before loading weights."

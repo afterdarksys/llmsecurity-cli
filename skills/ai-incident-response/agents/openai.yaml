@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI incident review"
+  short_description: "LLMSecurity · AI incident review"
+  default_prompt: "Use $ai-incident-response to triage reported model abuse or AI data exposure using minimized event records and existing evidence."

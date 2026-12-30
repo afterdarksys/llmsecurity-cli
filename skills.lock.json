@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/afterdarksys/llmsecurity-skills",
+  "tag": "v0.1.0",
+  "commit": "9f8c643f869e1dd938594da78304d870917fa88c",
+  "registry_sha256": "540c222bfffa2e346435060e31a2a47cdf3ba1a48208239e82ce3e5ab6cfeec6",
+  "installer_sha256": "d38e9ba3ae7dadb154cbf6fbaa49b3d68da2679d15b85c1ac6e9bf351a737fae"
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime policy review"
+  short_description: "LLMSecurity · Runtime policy review"
+  default_prompt: "Use $ai-firewall to check runtime policy enforcement for AI ingress, retrieval, tool execution and output."

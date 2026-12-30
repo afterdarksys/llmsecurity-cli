@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent configuration review"
+  short_description: "LLMSecurity · Agent configuration review"
+  default_prompt: "Use $agent-security to review agent instructions, repository settings and proposed tool permissions for excessive access."

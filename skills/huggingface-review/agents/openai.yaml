@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hugging Face review"
+  short_description: "LLMSecurity · Hugging Face review"
+  default_prompt: "Use $huggingface-review to plan a Hugging Face snapshot and evaluate its revision, storage and download scope before acquisition."

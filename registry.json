@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "skills": {
+    "agent-security": {
+      "description": "Review agent instructions, repository settings and proposed tool permissions for excessive access.",
+      "files": {
+        "SKILL.md": "35b455aff10702992c5065723b7eb1986493e25be32accfa9f1782dcd81dc8d5",
+        "agents/openai.yaml": "4822cc797a5a5354d08542cae10be0f1be08464e37517e5812ca9ea1897b25ae"
+      }
+    },
+    "ai-firewall": {
+      "description": "Check runtime policy enforcement for AI ingress, retrieval, tool execution and output.",
+      "files": {
+        "SKILL.md": "f0dd6561158e168c0c4417a5e3966b7032dcb4229127ca618eda522c7c7d46de",
+        "agents/openai.yaml": "1726891910b8668d78e3baccf14698a8b626213b2c00f7962e190931c41eda81"
+      }
+    },
+    "ai-governance": {
+      "description": "Map existing scan findings to security controls and document residual coverage gaps.",
+      "files": {
+        "SKILL.md": "39d27f104293ccf8c07f91c115969e77b29fbf87a3bb36e42491e3b53ed3f202",
+        "agents/openai.yaml": "fb49bd037caf30c1e49a13cb4b7f1588b82f0647b4e5622c1a047ab52701f28f"
+      }
+    },
+    "ai-incident-response": {
+      "description": "Triage reported model abuse or AI data exposure using minimized event records and existing evidence.",
+      "files": {
+        "SKILL.md": "a0b9adb3367879b81fa54b53fdc755da26fda6f02f78d4afd88f14373c91a830",
+        "agents/openai.yaml": "4474e6e451eb43e5ff64a07a1aacca49de07ad88d82ffd3f806dd6a780882590"
+      }
+    },
+    "ai-sbom": {
+      "description": "Build an AI bill of materials from model manifests, dependency locks and deployment configuration.",
+      "files": {
+        "SKILL.md": "db336e7fb381571b6fc273eace58f46a3d4c848f7ce630586cb49c748ca50d7d",
+        "agents/openai.yaml": "efe17713904a8d780b70dab70edaa6f424b8b17c88a8aad6c4f55348aaf19c0d"
+      }
+    },
+    "data-protection": {
+      "description": "Count sensitive documents and prepare a filtered local export for ingestion.",
+      "files": {
+        "SKILL.md": "857c33aaa140f5b03ea6f13e55a1296a6bb42dde4fda4d212d265bb5813934c3",
+        "agents/openai.yaml": "2fdf139eb46cbcec8864bf5e6fc5f41624bc6568ec657c8b3dfb42e22f46b61e"
+      }
+    },
+    "huggingface-review": {
+      "description": "Plan a Hugging Face snapshot and evaluate its revision, storage and download scope before acquisition.",
+      "files": {
+        "SKILL.md": "089513eae6bd5bdc84d706d007063da13b0dbbc0ef477096757f3cc812e6a38c",
+        "agents/openai.yaml": "c03f0c7e4856229e706034098477f2e324dd8fd3a264175e92471ceff41b3a2a"
+      }
+    },
+    "llmsecurity": {
+      "description": "Use the LLMSecurity.dev API helper for authorized security jobs, provider connectivity checks and results, or run bundled offline model and release scripts without the CLI.",
+      "files": {
+        "SKILL.md": "aad714e1270328405992447ced0326e8c8ae5fd06f10daea0e3f1f2e1d047beb",
+        "agents/openai.yaml": "26483221b641bf24f9a67e49ff7b0ae91ee3dcefe2635d2a6c5e77eda5c426c1",
+        "references/api.md": "abd8505d97e65417373eb239c20133a04722096ae3f22702f969810df8d0db24",
+        "references/data-and-hosting.md": "d1dfd33ce99c9b47cfb868b81d3477843f69722d27e500c4e6e0250927cb819a",
+        "references/local-security-tools.md": "549a7290f668876cddf3e522cf069f919b0e74f0f23f0722b8b34fe9486553b2",
+        "references/release/baseline.json": "4f4f1c495713fb2bf033f14db5b2b197c91eff779532d55e20db2057452f12ce",
+        "references/release/candidate.json": "ee41ce651751b619683baec7492ec35c8dec2d07ebcd19f7b07fb84b70224ddc",
+        "references/release/policy.json": "3ea214c984a7338f1a9bed31fbf4e00a5ab56dfb3ea97c36064b0eda3a5ebb28",
+        "scripts/llmsecurity_api.py": "297f70799dafb4dcdae7b2e8e5bd001bfabd01e67fc0dc0306df73432a8c9642",
+        "scripts/model_bundle.py": "dd2610e02978213fd0125568ec32be8329a6f28250b1f0353a37a4f553759374",
+        "scripts/release_check.py": "f45c4575599b7221983738c9fe93743a574ada28842ad90f9425f8c13629e30c",
+        "scripts/vast_stage.py": "48f1f3c073d4ae8934720c45cb17d6cf430ff76a99c422e2fd23b531d4c0610c"
+      }
+    },
+    "mcp-security": {
+      "description": "Evaluate MCP tool permissions, approval boundaries and destinations against a local policy.",
+      "files": {
+        "SKILL.md": "538d49b6354979c365d8a0d1d1a89d265611b0d251d3315bff32c8a82206bc95",
+        "agents/openai.yaml": "08f37544521f77f328ed9af082b303d29928f002d225cdf8de48e2a0e669d561"
+      }
+    },
+    "model-drift": {
+      "description": "Compare two model revisions for file, tokenizer, configuration and evaluation changes.",
+      "files": {
+        "SKILL.md": "be06a9883a714ac19e85d5c74eae1c7ea804d6a4b968266863c190d64c1e072b",
+        "agents/openai.yaml": "10e5737b82fe78002ca4040fef0573bc82333e140e156ff00f43baafd1de3b24"
+      }
+    },
+    "model-provenance": {
+      "description": "Verify the chain from a reviewed Hub commit to a copied or deployed model bundle.",
+      "files": {
+        "SKILL.md": "0c73aae41264c750e6bfe5c74ba01b504ba3d3561e72447ae3edf3b467e7655f",
+        "agents/openai.yaml": "423837d619dcc7bd4fefb11ec5fdb03522dacf1ff5904d0616800d1474f4c0b3"
+      }
+    },
+    "model-security": {
+      "description": "Inspect a downloaded model directory for code, unsafe serialization and unexpected files before loading weights.",
+      "files": {
+        "SKILL.md": "442a51b9084047464062aa60878103ddb5f2eda4703804afc04675bc305075db",
+        "agents/openai.yaml": "11e203c7b6d48b58b099230f06821c58914e8e1510d3845a57f3ad6c129a0cd4"
+      }
+    },
+    "provider-security": {
+      "description": "Review a hosted AI provider route, fallback settings and API credential handling.",
+      "files": {
+        "SKILL.md": "35197789ce08d391636d27ade4ac3ec7508207bea67e1c90f104971c5a2bb2f0",
+        "agents/openai.yaml": "82e602d5a9634c3eea4cf92e485a4187b5f6d57ca69bd6d50c17c6b678173a37"
+      }
+    },
+    "rag-security": {
+      "description": "Review a knowledge base before embedding and check retrieval authorization with synthetic tenant records.",
+      "files": {
+        "SKILL.md": "d7407e4b3882aeb4d0f73be6921191d82ae635ddf619e81387a10fa099e2524c",
+        "agents/openai.yaml": "94199c9db4e85ca5fb1adb37d673427b92a25c2aeb5587bbdf8f184737f7491d"
+      }
+    },
+    "release-security": {
+      "description": "Compare baseline and candidate evaluation summaries against an approved AI release policy.",
+      "files": {
+        "SKILL.md": "4b7f7e6394ca451a8773f19b9d5dfeab1f163c7a60840fcb4c713c26e13db97f",
+        "agents/openai.yaml": "080fe19f29f59d7708e78749f4f2fd17b8a30eb1bcb0580b1bb9f92aaa82c765"
+      }
+    },
+    "secure-model-hosting": {
+      "description": "Stage a verified model bundle on an existing Vast.ai instance and optionally serve it privately.",
+      "files": {
+        "SKILL.md": "33d0fe98608489afd02541a5351956a31012f01c40b2b4e98ef0393c6b35b76f",
+        "agents/openai.yaml": "da3dba460e3b00f73c4aacecdc021efcba3adea4ce1de64a4cf469ce2107ed7e"
+      }
+    },
+    "shadow-ai": {
+      "description": "Inventory AI integrations and undeclared provider routes in an authorized source repository.",
+      "files": {
+        "SKILL.md": "d1e31ea8b24cbec297681340020e0f76a62396477748143492f0169d2eb063ed",
+        "agents/openai.yaml": "6cc402c96128b07442d4517a62588232b655abac57b59a5a059ecb9b07822f1d"
+      }
+    },
+    "skill-security": {
+      "description": "Review an unfamiliar agent skill or MCP package before installing it or accepting an update.",
+      "files": {
+        "SKILL.md": "f2a779b73d403d923ab9f171cc2ec9c054d78ac1ddc0717870e8bb9608f3e5d6",
+        "agents/openai.yaml": "8ef2ad978b8b8ae9ab30b1b78258810b6de73b9b6caea721c90f51f2220cb656"
+      }
+    }
+  },
+  "version": "0.1.0"
+}

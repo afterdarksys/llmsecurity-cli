@@ -930,6 +930,7 @@ program
     });
 
 require('./toolkit')(program);
+require('./skills')(program, scanTrustRegistry);
 
 // Parse command line
 program.parseAsync(process.argv).catch(error => {

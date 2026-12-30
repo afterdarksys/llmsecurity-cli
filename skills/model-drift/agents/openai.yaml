@@ -1,0 +1,4 @@
+interface:
+  display_name: "Model drift review"
+  short_description: "LLMSecurity · Model drift review"
+  default_prompt: "Use $model-drift to compare two model revisions for file, tokenizer, configuration and evaluation changes."

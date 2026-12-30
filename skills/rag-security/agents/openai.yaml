@@ -1,0 +1,4 @@
+interface:
+  display_name: "Retrieval security"
+  short_description: "LLMSecurity · Retrieval security"
+  default_prompt: "Use $rag-security to review a knowledge base before embedding and check retrieval authorization with synthetic tenant records."

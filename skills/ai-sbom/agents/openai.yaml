@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI component inventory"
+  short_description: "LLMSecurity · AI component inventory"
+  default_prompt: "Use $ai-sbom to build an AI bill of materials from model manifests, dependency locks and deployment configuration."

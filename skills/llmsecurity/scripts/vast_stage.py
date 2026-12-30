@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
 from model_bundle import MANIFEST, layout, verify
 
 

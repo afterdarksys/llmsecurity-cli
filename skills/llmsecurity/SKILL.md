@@ -1,13 +1,12 @@
 ---
 name: llmsecurity
-description: Connect an AI coding agent to LLMSecurity.dev to verify LLM provider targets, launch authorized Garak, Promptmap, or PyRIT security scans, retrieve scan status and findings, and security-check agent configuration changes. Use for local data inventories, filtered exports, Hugging Face model verification, Vast.ai staging, offline release comparisons, LLM application security reviews, prompt-injection testing, model red teaming, agent configuration audits, and LLMSecurity.dev API integration.
+description: Use the LLMSecurity.dev API helper for authorized security jobs, provider connectivity checks and results, or run bundled offline model and release scripts without the CLI.
 ---
 
 # LLMSecurity
 
 Use LLMSecurity.dev as an external security-testing service from Codex, Claude Code, or another agent that can execute local commands.
-
-The repository keeps one portable skill source. From the repository root, install it with `python3 skills/install.py codex claude`; use `--mode copy` where directory symlinks are unavailable.
+Use the bundled scripts relative to this skill directory. For focused reviews prefer the corresponding installed specialist skill.
 
 ## Workflow
 

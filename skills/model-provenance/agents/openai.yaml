@@ -1,0 +1,4 @@
+interface:
+  display_name: "Model provenance"
+  short_description: "LLMSecurity · Model provenance"
+  default_prompt: "Use $model-provenance to verify the chain from a reviewed Hub commit to a copied or deployed model bundle."

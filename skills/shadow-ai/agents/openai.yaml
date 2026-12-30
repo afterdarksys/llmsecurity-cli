@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI integration inventory"
+  short_description: "LLMSecurity · AI integration inventory"
+  default_prompt: "Use $shadow-ai to inventory AI integrations and undeclared provider routes in an authorized source repository."

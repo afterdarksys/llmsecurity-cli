@@ -1,0 +1,4 @@
+interface:
+  display_name: "Private GPU staging"
+  short_description: "LLMSecurity · Private GPU staging"
+  default_prompt: "Use $secure-model-hosting to stage a verified model bundle on an existing Vast.ai instance and optionally serve it privately."

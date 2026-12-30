@@ -1,0 +1,4 @@
+interface:
+  display_name: "Data protection"
+  short_description: "LLMSecurity · Data protection"
+  default_prompt: "Use $data-protection to count sensitive documents and prepare a filtered local export for ingestion."

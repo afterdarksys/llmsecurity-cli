@@ -622,3 +622,22 @@ MIT License - see [LICENSE](../LICENSE)
 ## Local security toolkit
 
 Use Python 3.11+ on PATH. Run `adllmsec skills install ~/.codex/skills` to install the portable skill. See [inventory, Hugging Face and Vast.ai commands](skills/llmsecurity/references/data-and-hosting.md) and [offline comparison](skills/llmsecurity/SKILL.md). Run `adllmsec compare POLICY BASELINE CANDIDATE` to evaluate a release.
+
+## Skills catalog
+
+The CLI bundles [LLMSecurity Skills](https://github.com/afterdarksys/llmsecurity-skills) from a reviewed Git tag. See skills.lock.json for the exact revision. Python 3.11+ is required. Catalog commands run locally.
+
+```sh
+adllmsec skills list
+adllmsec skills search huggingface
+adllmsec skills verify
+adllmsec skills install model-security --dir ~/.codex/skills
+adllmsec skills verify model-security --dir ~/.codex/skills
+adllmsec skills audit ~/.codex/skills/model-security --format json
+adllmsec skills update model-security --dir ~/.codex/skills
+adllmsec skills install --all --dir ~/.claude/skills
+```
+
+Use --dir with named skills. A positional destination alone still installs the original llmsecurity skill. Updates apply the version included in this CLI to unchanged managed copies. They do not fetch new code. Integrity checks compare files with the bundle. Audits inspect content for trust findings. A checksum cannot authenticate a publisher.
+
+Make skill changes upstream. To refresh from a clean reviewed tag, run its `python3 -B tools/bundle.py NEW_DIRECTORY`, replace the bundled skills directory, install.py, registry.json and skills.lock.json, and retain the MIT license. Review the diff and run npm test and a packed install before shipping.

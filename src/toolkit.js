@@ -1,6 +1,5 @@
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
-const fs = require('node:fs');
 const skill = path.join(__dirname, '..', 'skills', 'llmsecurity');
 
 function run(script, args) {
@@ -19,15 +18,6 @@ module.exports = function register(program) {
     program.command('compare <policy> <baseline> <candidate>')
         .description('Check two evaluation summaries against a release policy')
         .action((policy, baseline, candidate) => run(script('release_check'), ['--', policy, baseline, candidate]));
-    program.command('skills').command('install <directory>')
-        .description('Copy the portable llmsecurity skill into a skills directory')
-        .action(directory => {
-            const target = path.resolve(directory, 'llmsecurity');
-            fs.mkdirSync(directory, { recursive: true });
-            fs.mkdirSync(target);
-            fs.cpSync(skill, target, { recursive: true, force: false, errorOnExist: true });
-            console.log(target);
-        });
     const model = program.command('model').description('Inspect and verify Hugging Face safetensors bundles');
     model.command('inspect <directory>').description('Review local files without loading the model')
         .action(dir => run(script('model_bundle'), ['inspect', path.resolve(dir)]));

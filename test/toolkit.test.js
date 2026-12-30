@@ -18,3 +18,24 @@ test('local inventory, filtered export and skill installation', t => {
     const samples = ['policy','baseline','candidate'].map(name => 'skills/llmsecurity/references/release/'+name+'.json');
     assert.equal(JSON.parse(run('compare',...samples).stdout).decision,'block');
 });
+
+test('pinned catalog, named and bulk installs, verification and edit protection', t => {
+    const cwd = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'adllmsec-catalog-'));
+    t.after(() => fs.rmSync(cwd, {recursive:true,force:true}));
+    const run = (...args) => spawnSync(process.execPath, [cli,'skills',...args], {cwd,encoding:'utf8'});
+    assert.match(run('list').stdout, /data-protection/);
+    assert.match(run('search','hugging').stdout, /huggingface-review/);
+    assert.equal(run('verify').status,0);
+    assert.equal(run('install','--all','--dir','all').status,0);
+    assert.equal(run('verify','--all','--dir','all').status,0);
+    const target = ['agent-security','--dir','one'];
+    assert.equal(run('install',...target).status,0);
+    assert.equal(run('update',...target).status,0);
+    assert.equal(run('verify',...target).status,0);
+    const file = path.join(cwd,'one','agent-security','SKILL.md');
+    fs.writeFileSync(file,'my edits');
+    assert.notEqual(run('update',...target).status,0);
+    assert.notEqual(run('verify',...target).status,0);
+    assert.equal(fs.readFileSync(file,'utf8'),'my edits');
+    assert.notEqual(run('install','../bad','--dir','one').status,0);
+});
