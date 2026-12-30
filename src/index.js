@@ -15,7 +15,7 @@ const axios = require('axios');
 const yaml = require('js-yaml');
 const toml = require('toml');
 const ora = require('ora');
-require('dotenv').config();
+if (!process.argv.includes('proxy')) require('dotenv').config();
 
 const VERSION = '1.2.0';
 const SCANNER_API_URL = process.env.LLMSEC_SCANNER_URL || '';

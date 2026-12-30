@@ -18,6 +18,16 @@ module.exports = function register(program) {
     program.command('compare <policy> <baseline> <candidate>')
         .description('Check two evaluation summaries against a release policy')
         .action((policy, baseline, candidate) => run(script('release_check'), ['--', policy, baseline, candidate]));
+    const proxy = program.command('proxy').description('Check text inputs before forwarding to a fixed model endpoint');
+    const proxyScript = path.join(__dirname, 'local', 'prompt_proxy.py');
+    proxy.command('demo').description('Prove local blocking with a synthetic upstream')
+        .action(() => run(proxyScript, ['demo']));
+    proxy.command('serve').requiredOption('--upstream <url>', 'Full HTTPS or loopback inference URL')
+        .requiredOption('--model <name>', 'Only accepted model ID')
+        .option('--key-env <name>', 'Provider credential variable name')
+        .option('--port <number>', 'Loopback port', '9460')
+        .action(opts => run(proxyScript, ['serve', '--upstream', opts.upstream, '--model', opts.model,
+            '--port', opts.port, ...(opts.keyEnv ? ['--key-env', opts.keyEnv] : [])]));
     const model = program.command('model').description('Inspect and verify Hugging Face safetensors bundles');
     model.command('inspect <directory>').description('Review local files without loading the model')
         .action(dir => run(script('model_bundle'), ['inspect', path.resolve(dir)]));

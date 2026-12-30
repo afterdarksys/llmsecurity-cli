@@ -641,3 +641,7 @@ adllmsec skills install --all --dir ~/.claude/skills
 Use --dir with named skills. A positional destination alone still installs the original llmsecurity skill. Updates apply the version included in this CLI to unchanged managed copies. They do not fetch new code. Integrity checks compare files with the bundle. Audits inspect content for trust findings. A checksum cannot authenticate a publisher.
 
 Make skill changes upstream. To refresh from a clean reviewed tag, run its `python3 -B tools/bundle.py NEW_DIRECTORY`, replace the bundled skills directory, install.py, registry.json and skills.lock.json, and retain the MIT license. Review the diff and run npm test and a packed install before shipping.
+
+## Local prompt proxy
+
+Run `adllmsec proxy demo` for an offline routing test. See the [proxy guide](PROXY.md) for local models, hosted routes, supported inputs and limits.
