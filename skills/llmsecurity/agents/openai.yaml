@@ -1,0 +1,4 @@
+interface:
+  display_name: "LLM Security"
+  short_description: "Scan LLM prompts, models, and agent changes"
+  default_prompt: "Use $llmsecurity to security-check this LLM application change."

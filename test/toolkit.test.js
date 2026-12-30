@@ -1,0 +1,20 @@
+const assert = require('node:assert/strict');
+const {spawnSync} = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const cli = path.join(__dirname, '..', 'src', 'index.js');
+test('local inventory, filtered export and skill installation', t => {
+    const cwd = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'adllmsec-local-'));
+    t.after(() => fs.rmSync(cwd, {recursive:true,force:true}));
+    const run = (...args) => spawnSync(process.execPath,[cli,...args],{cwd, encoding:'utf8'});
+    fs.writeFileSync(path.join(cwd,'input.md'), 'person@example.org');
+    const report = run('data','input.md','--export','out');
+    assert.equal(report.status,1,report.stderr);
+    assert.equal(JSON.parse(report.stdout).withheld,1);
+    assert.ok(!report.stdout.includes('person@example.org'));
+    assert.deepEqual(fs.readdirSync(path.join(cwd,'out')),[]);
+    assert.equal(run('skills','install','skills').status,0);
+    const samples = ['policy','baseline','candidate'].map(name => 'skills/llmsecurity/references/release/'+name+'.json');
+    assert.equal(JSON.parse(run('compare',...samples).stdout).decision,'block');
+});

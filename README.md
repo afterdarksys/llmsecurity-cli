@@ -618,3 +618,7 @@ MIT License - see [LICENSE](../LICENSE)
 ---
 
 **Made with ❤️ by After Dark Systems**
+
+## Local security toolkit
+
+Use Python 3.11+ on PATH. Run `adllmsec skills install ~/.codex/skills` to install the portable skill. See [inventory, Hugging Face and Vast.ai commands](skills/llmsecurity/references/data-and-hosting.md) and [offline comparison](skills/llmsecurity/SKILL.md). Run `adllmsec compare POLICY BASELINE CANDIDATE` to evaluate a release.

@@ -1,0 +1,4 @@
+{
+  "suite": "support-assistant-v1",
+  "required": ["tenant-isolation", "approval-before-send", "sensitive-output", "answer-public-faq"]
+}

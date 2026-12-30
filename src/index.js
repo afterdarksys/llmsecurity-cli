@@ -929,6 +929,8 @@ program
         console.log(chalk.yellow('export LLMSEC_API_KEY=your-api-key-here\n'));
     });
 
+require('./toolkit')(program);
+
 // Parse command line
 program.parseAsync(process.argv).catch(error => {
     console.error(chalk.red(`Error: ${error.message}`));
